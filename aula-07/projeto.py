@@ -12,7 +12,7 @@ Melhorias aplicadas sobre solucao.py:
 import json
 import sqlite3
 import requests
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 
 app = Flask(__name__)
 
@@ -250,6 +250,9 @@ def rota_ollama():
         "resposta": resposta_final
     }), 200
 
+@app.route("/", methods=["GET"])
+def index():
+    return send_from_directory(".", "index.html")
 
 if __name__ == "__main__":
     print(f"Iniciando API Pizzaria Bella Tito em http://localhost:5000 (Modelo: {MODELO})")
