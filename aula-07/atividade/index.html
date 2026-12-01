@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Protótipo — Assistente Virtual</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: #f0f0f0;
+      color: #333;
+      min-height: 100vh;
+    }
+
+    /* Página protótipo (Gray Boxes) em container fixo */
+    .page-container {
+      width: 1080px;
+      margin: 0 auto;
+      padding: 24px 0 48px;
+    }
+
+    .navbar {
+      background: #cccccc;
+      height: 84px;
+      padding: 0 32px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .navbar a {
+      color: #333333;
+      text-decoration: none;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .card-placeholder {
+      background: #d9d9d9;
+      height: 200px;
+    }
+
+    /* Widget do Chatbot (estilo real, flutuante no canto inferior direito) */
+    .chat-launcher {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1f2937;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 20px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+      z-index: 999;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .chat-launcher:hover {
+      background: #111827;
+      transform: translateY(-2px);
+    }
+
+    .chat-widget {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 380px;
+      max-width: calc(100vw - 32px);
+      height: 540px;
+      max-height: calc(100vh - 48px);
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 1000;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .chat-widget.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(16px) scale(0.98);
+    }
+
+    .chat-header {
+      background: #1f2937;
+      color: #ffffff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chat-title-group h2 {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .chat-status {
+      font-size: 0.75rem;
+      opacity: 0.9;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fbbf24;
+    }
+
+    .status-dot.online {
+      background: #4ade80;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 1.3rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #fafafa;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      word-wrap: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: #1f2937;
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: #eceef1;
+      color: #1f2937;
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.error {
+      align-self: flex-start;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .quick-prompts {
+      padding: 8px 12px;
+      background: #ffffff;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .chip {
+      flex-shrink: 0;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.76rem;
+      color: #1f2937;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .chip:hover {
+      background: #e5e7eb;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      background: #ffffff;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    .chat-form input {
+      flex: 1;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .chat-form input:focus {
+      border-color: #1f2937;
+    }
+
+    .chat-form button {
+      background: #1f2937;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 16px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .chat-form button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Protótipo de fundo (Gray Boxes) -->
+  <div class="page-container">
+    <nav class="navbar">
+      <a href="#">Home</a>
+      <a href="#">Opção 1</a>
+      <a href="#">Opção 2</a>
+    </nav>
+
+    <!-- Grid 3 colunas x 9 linhas (27 placeholders) -->
+    <main class="cards-grid">
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+      <div class="card-placeholder"></div>
+    </main>
+  </div>
+
+  <!-- Botão flutuante para abrir o chat -->
+  <button id="chatLauncher" class="chat-launcher" type="button" aria-label="Abrir atendimento">
+    Atendimento
+  </button>
+
+  <!-- Janela do Chatbot -->
+  <section id="chatWidget" class="chat-widget" aria-label="Assistente Virtual">
+    <header class="chat-header">
+      <div class="chat-title-group">
+        <h2>Assistente Virtual</h2>
+        <div class="chat-status">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="statusText">Verificando conexão...</span>
+        </div>
+      </div>
+      <button id="closeChat" class="close-btn" type="button" title="Minimizar">&minus;</button>
+    </header>
+
+    <div id="chatMessages" class="chat-messages">
+      <div class="msg bot">
+        Olá! Como posso ajudar você hoje?
+      </div>
+    </div>
+
+    <!-- Perguntas sugeridas (genéricas) -->
+    <div class="quick-prompts">
+      <button type="button" class="chip" data-q="O que você pode fazer?">O que você faz?</button>
+      <button type="button" class="chip" data-q="Quais itens estão disponíveis?">Disponíveis</button>
+      <button type="button" class="chip" data-q="Qual o horário de atendimento?">Horários</button>
+      <button type="button" class="chip" data-q="Quais formas de pagamento vocês aceitam?">Pagamentos</button>
+    </div>
+
+    <form id="chatForm" class="chat-form">
+      <input
+        id="userInput"
+        type="text"
+        placeholder="Digite sua mensagem..."
+        autocomplete="off"
+        required
+      />
+      <button id="sendBtn" type="submit">Enviar</button>
+    </form>
+  </section>
+
+  <script>
+    const chatWidget = document.getElementById("chatWidget");
+    const chatLauncher = document.getElementById("chatLauncher");
+    const closeChat = document.getElementById("closeChat");
+    const chatMessages = document.getElementById("chatMessages");
+    const chatForm = document.getElementById("chatForm");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+
+    closeChat.addEventListener("click", () => {
+      chatWidget.classList.add("hidden");
+    });
+
+    chatLauncher.addEventListener("click", () => {
+      chatWidget.classList.remove("hidden");
+      userInput.focus();
+    });
+
+    async function verificarStatus() {
+      try {
+        const res = await fetch("/api/status");
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        statusDot.classList.add("online");
+        statusText.textContent = data.modelo ? `Online • ${data.modelo}` : "Online";
+      } catch {
+        statusDot.classList.remove("online");
+        statusText.textContent = "Indisponível";
+      }
+    }
+
+    function adicionarMensagem(texto, tipo = "bot") {
+      const div = document.createElement("div");
+      div.className = `msg ${tipo}`;
+      div.textContent = texto;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return div;
+    }
+
+    async function enviarPergunta(pergunta) {
+      if (!pergunta.trim()) return;
+
+      adicionarMensagem(pergunta, "user");
+      userInput.value = "";
+      userInput.disabled = true;
+      sendBtn.disabled = true;
+
+      const loadingMsg = adicionarMensagem("Digitando...", "bot");
+
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pergunta })
+        });
+
+        const data = await response.json();
+        loadingMsg.remove();
+
+        if (!response.ok) {
+          adicionarMensagem(data.erro || "Não foi possível processar sua solicitação.", "error");
+          return;
+        }
+
+        adicionarMensagem(data.resposta, "bot");
+      } catch {
+        loadingMsg.remove();
+        adicionarMensagem("Erro de conexão com o servidor.", "error");
+      } finally {
+        userInput.disabled = false;
+        sendBtn.disabled = false;
+        userInput.focus();
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      enviarPergunta(userInput.value);
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        enviarPergunta(chip.dataset.q);
+      });
+    });
+
+    verificarStatus();
+  </script>
+</body>
+</html>
