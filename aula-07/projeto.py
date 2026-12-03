@@ -18,7 +18,7 @@ app = Flask(__name__)
 
 DB_PATH = "_bancoDeDados/pizzaria/pizzaria.db"
 OLLAMA_URL = "http://localhost:11434/api/generate"
-MODELO = "gemma4:e4b"
+MODELO = "gemma4:e2b"
 
 SYSTEM_PROMPT = """Você é o TitoBot, assistente virtual inteligente e cordial da Pizzaria Bella Tito (localizada no Senac Lapa Tito).
 Siga estritamente as informações oficiais abaixo:
